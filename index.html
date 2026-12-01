@@ -8117,7 +8117,7 @@ function showCloudProducts(items){
   button.addEventListener('click',async()=>{
    try{
     if(!cloudClient||!cloudClient.user)throw new Error('Sign in before subscribing.');
-    await cloudClient.buySubscription(item.productId,item.basePlanId||'');
+    await cloudClient.buySubscription(item.productId,item.basePlanId||'',item.offerToken||'');
     cloudPremiumMessage('Complete the purchase in the Google Play payment window.');
    }catch(e){cloudPremiumMessage(e&&e.message||String(e));}
   });
