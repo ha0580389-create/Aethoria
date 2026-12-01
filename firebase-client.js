@@ -141,13 +141,13 @@ export async function createAethoriaCloud() {
         return true;
       },
 
-      async buySubscription(productId) {
+      async buySubscription(productId, basePlanId = "") {
         if (!auth.currentUser) throw new Error("Create an Aethoria account or sign in before subscribing.");
         const bridge = globalThis.AethoriaPlayBilling;
         if (!bridge || typeof bridge.purchaseSubscription !== "function") {
           throw new Error("Google Play Billing is not connected. This button works inside the Android app after the native billing bridge is installed.");
         }
-        bridge.purchaseSubscription(String(productId), auth.currentUser.uid);
+        bridge.purchaseSubscription(String(productId), auth.currentUser.uid, String(basePlanId || ""));
       }
     };
 
