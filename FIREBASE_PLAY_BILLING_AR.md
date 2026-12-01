@@ -167,6 +167,8 @@ override fun onDestroy() {
 - [x] وظائف حفظ واستعادة الحملة السحابية.
 - [x] وظيفة التحقق من اشتراك Google Play على الخادم.
 - [x] وظيفة RTDN لإعادة فحص تغييرات حالة الاشتراك.
+- [x] حذف حساب Firebase وبيانات الحفظ والاستحقاق المرتبطة به.
+- [x] صفحة ويب خارجية لطلب حذف الحساب: `account-deletion.html`.
 - [x] شاشة الحساب والحفظ السحابي والاشتراك داخل اللعبة.
 - [x] جسر Kotlin أولي لـ Google Play Billing.
 - [ ] إدخال Firebase project config الحقيقي.
@@ -175,5 +177,21 @@ override fun onDestroy() {
 - [ ] منح Cloud Functions service account صلاحيات Play Developer API.
 - [ ] نشر Firestore وCloud Functions وتوصيل Pub/Sub RTDN.
 - [ ] اختبار حقيقي عبر مسار Google Play قبل أي إطلاق إنتاجي.
+
+## 9. نشر صفحة حذف الحساب المطلوبة في Google Play
+
+لأن اللعبة تسمح بإنشاء حساب، يجب أن يكون طلب حذف الحساب واضحًا داخل اللعبة ومن خلال مورد ويب خارجي، ويجب حذف البيانات المرتبطة بالحساب عند اكتمال الطلب.
+
+الملف `account-deletion.html` ينفذ تسجيل الدخول ثم يستدعي Cloud Function لحذف حساب Firebase والحفظ السحابي واستحقاق Premium وارتباط رمز الشراء. حتى يصبح رابطًا عامًا صالحًا:
+
+1. فعّل GitHub Pages للمستودع من Settings ثم Pages، واجعل النشر من الفرع `kingdom-expansion` ومجلد الجذر (root).
+2. تأكد من أن صفحة `account-deletion.html` تفتح عبر HTTPS دون تسجيل دخول إلى GitHub.
+3. أضف نطاق GitHub Pages إلى Authorized domains في Firebase Authentication.
+4. اختبر تسجيل الدخول وحذف حساب تجريبي من الصفحة ومن داخل التطبيق.
+5. ضع رابط الصفحة العامة في حقل Account deletion URL داخل Play Console.
+
+رابط GitHub Pages المتوقع بعد تفعيل Pages هو `https://ha0580389-create.github.io/Aethoria/account-deletion.html`، لكنه لن يعمل حتى تفعيل GitHub Pages والتحقق منه.
+
+حذف الحساب لا يلغي اتفاق الدفع في Google Play تلقائيًا. توفر اللعبة رابط إدارة الاشتراكات، ويجب توضيح ذلك للمستخدم قبل حذف الحساب.
 
 لا تعتبر الاشتراكات أو الحفظ السحابي مفعّلين إنتاجيًا حتى تكتمل الخطوات غير المنجزة أعلاه.
