@@ -3,6 +3,12 @@
 This fork is the working copy for a gradual mobile-first kingdom strategy expansion.
 The upstream project remains unchanged. The original MIT license and attribution must stay in the repository.
 
+## Priority and target platform
+
+This is the user's highest-priority project. The selected Android packaging platform is AppCreator24. Preserve the existing visuals and do not replace the game design. For the continuity code and the complete current state, read `PROJECT_HANDOFF_AR.md`.
+
+AppCreator24 is a wrapper/build platform, not an Android Studio source project. Host the full HTML game externally over HTTPS and load it via a URL section; do not paste the full game into the limited HTML section. Confirm whether native Google Play Billing and a trusted WebView bridge are supported before promising in-app subscriptions.
+
 ## Design direction
 
 Keep the existing single-file HTML/Canvas architecture and preserve current saves, AI, pathfinding, touch controls, and offline play. Do not replace the engine or introduce a build system without a separate decision.
