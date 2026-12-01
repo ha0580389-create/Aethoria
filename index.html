@@ -623,6 +623,11 @@ svg{display:block}
       <button class="btn" id="cloudCreateBtn">CREATE ACCOUNT</button>
       <button class="btn" id="cloudSignOutBtn" disabled>SIGN OUT</button>
     </div>
+    <div class="menuRow">
+      <button class="btn" id="cloudResetPasswordBtn">RESET PASSWORD</button>
+      <button class="btn danger" id="cloudDeleteAccountBtn" disabled>DELETE ACCOUNT & DATA</button>
+    </div>
+    <p class="note">Deleting your Aethoria account does not cancel a Google Play subscription. <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">Manage or cancel Play subscriptions</a>.</p>
     <h3>Cloud campaign</h3>
     <p class="note">Save or restore the current single-player campaign on this account.</p>
     <div class="menuRow">
@@ -7980,6 +7985,8 @@ bind('cloudClose',()=>UI.close('cloudOv'));
 bind('cloudCreateBtn',()=>cloudAuthAction('create'));
 bind('cloudSignInBtn',()=>cloudAuthAction('signin'));
 bind('cloudSignOutBtn',()=>cloudAuthAction('signout'));
+bind('cloudResetPasswordBtn',cloudResetPassword);
+bind('cloudDeleteAccountBtn',cloudDeleteAccount);
 bind('cloudSaveBtn',cloudSaveCurrent);
 bind('cloudLoadBtn',cloudLoadCurrent);
 bind('cloudDeleteBtn',cloudDeleteCurrent);
@@ -8015,6 +8022,7 @@ function updateCloudControls(user){
  $('#cloudSignInBtn').disabled=signedIn;
  $('#cloudCreateBtn').disabled=signedIn;
  $('#cloudSignOutBtn').disabled=!signedIn;
+ $('#cloudDeleteAccountBtn').disabled=!signedIn;
  $('#cloudSaveBtn').disabled=!signedIn;
  $('#cloudLoadBtn').disabled=!signedIn;
  $('#cloudDeleteBtn').disabled=!signedIn;
@@ -8062,6 +8070,35 @@ async function cloudAuthAction(action){
   else await cloudClient.signIn(email,password);
   $('#cloudPassword').value='';
   cloudMessage('Account connected. Cloud saves and subscriptions are linked to this account.');
+ }catch(e){cloudMessage(e&&e.message||String(e));}
+}
+async function cloudResetPassword(){
+ try{
+  await initCloudIntegration();
+  if(!cloudClient||!cloudClient.enabled)throw new Error(cloudClient&&cloudClient.error||'Firebase is not configured.');
+  const email=$('#cloudEmail').value.trim();
+  if(!email)throw new Error('Enter your account email first.');
+  await cloudClient.sendPasswordReset(email);
+  cloudMessage('Password reset email sent if this email belongs to an Aethoria account.');
+ }catch(e){cloudMessage(e&&e.message||String(e));}
+}
+async function cloudDeleteAccount(){
+ try{
+  await initCloudIntegration();
+  if(!cloudClient||!cloudClient.enabled)throw new Error(cloudClient&&cloudClient.error||'Firebase is not configured.');
+  if(!cloudClient.user)throw new Error('Sign in before deleting your account.');
+  const ok=await UI.confirm({
+   title:'DELETE AETHORIA ACCOUNT?',
+   ok:'DELETE ACCOUNT',
+   danger:true,
+   text:'This permanently deletes your Aethoria account, cloud saves and Premium entitlement. It does NOT cancel a Google Play subscription or stop its billing. Cancel your subscription in Google Play first if you want to stop renewal. This cannot be undone.'
+  });
+  if(!ok)return;
+  await cloudClient.deleteAccount();
+  cloudMessage('Your Aethoria account and associated cloud data have been deleted.');
+  cloudPremiumMessage('No Aethoria account is signed in.');
+  $('#cloudPassword').value='';
+  updateCloudControls(null);
  }catch(e){cloudMessage(e&&e.message||String(e));}
 }
 function showCloudProducts(items){
