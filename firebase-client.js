@@ -37,6 +37,8 @@ export async function createAethoriaCloud() {
       signUp: async () => { throw new Error("Firebase is not configured."); },
       signIn: async () => { throw new Error("Firebase is not configured."); },
       signOut: async () => { throw new Error("Firebase is not configured."); },
+      deleteAccount: async () => { throw new Error("Firebase is not configured."); },
+      sendPasswordReset: async () => { throw new Error("Firebase is not configured."); },
       saveGame: async () => { throw new Error("Firebase is not configured."); },
       loadGame: async () => { throw new Error("Firebase is not configured."); },
       deleteGame: async () => { throw new Error("Firebase is not configured."); },
@@ -96,6 +98,18 @@ export async function createAethoriaCloud() {
       async signOut() {
         await authSdk.signOut(auth);
         emit("aethoria:auth", { signedIn: false });
+      },
+
+      async sendPasswordReset(email) {
+        await authSdk.sendPasswordResetEmail(auth, String(email || "").trim());
+      },
+
+      async deleteAccount() {
+        if (!auth.currentUser) throw new Error("Sign in before deleting your Aethoria account.");
+        const response = await call("deleteAethoriaAccount")({});
+        await authSdk.signOut(auth);
+        emit("aethoria:auth", { signedIn: false });
+        return response.data;
       },
 
       async saveGame(slotId, saveData) {
@@ -209,6 +223,8 @@ export async function createAethoriaCloud() {
       signUp: async () => { throw error; },
       signIn: async () => { throw error; },
       signOut: async () => { throw error; },
+      deleteAccount: async () => { throw error; },
+      sendPasswordReset: async () => { throw error; },
       saveGame: async () => { throw error; },
       loadGame: async () => { throw error; },
       deleteGame: async () => { throw error; },
