@@ -1,5 +1,8 @@
 # إعداد Firebase واشتراكات Google Play للعبة Aethoria
 
+> **مهم لمشروع AppCreator24:** هذا الدليل يشرح الخلفية البرمجية، لكنه لا يعني أن Google Play Billing أصبح يعمل داخل APK AppCreator24. ملف Kotlin الموجود في `android-integration/` يحتاج إلى تطبيق Android يسمح بإضافة مكتبة Billing وجسر JavaScript أصلي. توثيق AppCreator24 المتاح يشرح إنشاء أقسام وروابط HTML/URL ولا يذكر إنشاء مشروع Android Studio مخصص أو إضافة Native Billing. لذلك يجب تأكيد دعم Billing والجسر الأصلي مع AppCreator24 قبل اعتبار الاشتراكات قابلة للتشغيل. ملف اللعبة أكبر من حد HTML في أداة AppCreator24، لذا تُستضاف اللعبة على HTTPS وتُضاف كرابط URL بدل لصقها في قسم HTML.
+
+
 هذه الملفات هي تجهيز برمجي أولي على فرع \`kingdom-expansion\`. لم يتم ربطها بمشروع Firebase فعلي أو نشر Cloud Functions بعد، لأن معرف مشروع Firebase ومعرف حزمة Android ومعرف الاشتراك الحقيقي لم تُقدَّم بعد.
 
 ## ما أصبح موجودًا في المشروع
