@@ -306,6 +306,40 @@ exports.verifyPlaySubscription = onCall(async (request) => {
   };
 });
 
+/**
+ * Permanently delete the signed-in Aethoria account and the user records created by this app.
+ * Google Play subscriptions are external billing agreements: the player must separately manage
+ * or cancel them in Google Play before deleting the game account if they want to stop renewal.
+ */
+exports.deleteAethoriaAccount = onCall(async (request) => {
+  const uid = requireUser(request);
+  const userRef = db.collection("users").doc(uid);
+
+  const [saves, entitlements, purchaseTokens] = await Promise.all([
+    userRef.collection("cloudSaves").get(),
+    userRef.collection("entitlements").get(),
+    db.collection("playPurchaseTokens").where("uid", "==", uid).get()
+  ]);
+
+  const docs = [
+    ...saves.docs,
+    ...entitlements.docs,
+    ...purchaseTokens.docs
+  ];
+
+  // Firestore batches allow up to 500 writes; use a lower chunk size for headroom.
+  for (let offset = 0; offset < docs.length; offset += 400) {
+    const batch = db.batch();
+    for (const doc of docs.slice(offset, offset + 400)) batch.delete(doc.ref);
+    await batch.commit();
+  }
+
+  await userRef.delete();
+  await admin.auth().deleteUser(uid);
+
+  return { ok: true, deleted: true };
+});
+
 exports.getPremiumAccess = onCall(async (request) => {
   const uid = requireUser(request);
   const ref = db.collection("users").doc(uid).collection("entitlements").doc(PREMIUM_DOC);
