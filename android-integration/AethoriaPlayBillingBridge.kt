@@ -129,7 +129,12 @@ class AethoriaPlayBillingBridge(
      * No email address or other personal information is sent as the obfuscated ID.
      */
     @JavascriptInterface
-    fun purchaseSubscription(productId: String, firebaseUid: String, basePlanId: String) {
+    fun purchaseSubscription(
+        productId: String,
+        firebaseUid: String,
+        basePlanId: String,
+        requestedOfferToken: String
+    ) {
         if (!productId.matches(Regex("[A-Za-z0-9._-]{3,100}")) ||
             firebaseUid.isBlank() || firebaseUid.length > 256) {
             reportError("Subscription request is incomplete.")
@@ -146,11 +151,14 @@ class AethoriaPlayBillingBridge(
                 }
 
                 val offers = product.subscriptionOfferDetails.orEmpty()
-                val offer = offers.firstOrNull { it.basePlanId == basePlanId }
-                    ?: offers.firstOrNull()
+                val offer = if (requestedOfferToken.isNotBlank()) {
+                    offers.firstOrNull { it.offerToken == requestedOfferToken }
+                } else {
+                    offers.firstOrNull { it.basePlanId == basePlanId }
+                }
 
                 if (offer == null) {
-                    reportError("No eligible subscription offer was returned by Google Play.")
+                    reportError("This subscription offer is no longer available. Refresh the offers and try again.")
                     return@queryProductDetails
                 }
 
