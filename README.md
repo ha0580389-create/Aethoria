@@ -8,6 +8,14 @@ A small real-time strategy game *Aethoria*, written as **one HTML file** with pl
 
 ---
 
+## Project continuity and resume code
+
+This project is the user's highest-priority project. Read [PROJECT_HANDOFF_AR.md](PROJECT_HANDOFF_AR.md) first when resuming in a new conversation.
+
+Resume code: `AETHORIA-AC24-FIREBASE-PLAY-2026`
+
+The selected packaging platform is AppCreator24. Preserve the existing game visuals and continue from the `kingdom-expansion` branch.
+
 ## Firebase and Google Play subscriptions (Android integration)
 
 This fork includes an optional Firebase backend scaffold for player accounts and cloud campaign saves, plus server-verified Google Play subscriptions.
