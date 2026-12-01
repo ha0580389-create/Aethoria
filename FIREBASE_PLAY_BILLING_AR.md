@@ -185,13 +185,26 @@ override fun onDestroy() {
 الملف `account-deletion.html` ينفذ تسجيل الدخول ثم يستدعي Cloud Function لحذف حساب Firebase والحفظ السحابي واستحقاق Premium وارتباط رمز الشراء. حتى يصبح رابطًا عامًا صالحًا:
 
 1. فعّل GitHub Pages للمستودع من Settings ثم Pages، واجعل النشر من الفرع `kingdom-expansion` ومجلد الجذر (root).
-2. تأكد من أن صفحة `account-deletion.html` تفتح عبر HTTPS دون تسجيل دخول إلى GitHub.
-3. أضف نطاق GitHub Pages إلى Authorized domains في Firebase Authentication.
-4. اختبر تسجيل الدخول وحذف حساب تجريبي من الصفحة ومن داخل التطبيق.
-5. ضع رابط الصفحة العامة في حقل Account deletion URL داخل Play Console.
+2. تأكد من أن صفحتي `account-deletion.html` و`privacy-policy.html` تفتحان عبر HTTPS دون تسجيل دخول إلى GitHub.
+3. استبدل `[REPLACE_WITH_SUPPORT_EMAIL]` واسم المطور وتاريخ السريان في `privacy-policy.html` قبل نشر السياسة.
+4. أضف نطاق GitHub Pages إلى Authorized domains في Firebase Authentication.
+5. اختبر تسجيل الدخول وحذف حساب تجريبي من الصفحة ومن داخل التطبيق.
+6. ضع رابط الصفحة العامة في حقل Account deletion URL داخل Play Console، ورابط سياسة الخصوصية في حقل Privacy policy.
 
 رابط GitHub Pages المتوقع بعد تفعيل Pages هو `https://ha0580389-create.github.io/Aethoria/account-deletion.html`، لكنه لن يعمل حتى تفعيل GitHub Pages والتحقق منه.
 
 حذف الحساب لا يلغي اتفاق الدفع في Google Play تلقائيًا. توفر اللعبة رابط إدارة الاشتراكات، ويجب توضيح ذلك للمستخدم قبل حذف الحساب.
+
+## 10. سياسة الخصوصية ونموذج أمان البيانات
+
+أضفت مسودة `privacy-policy.html` تصف البيانات التي يستخدمها الربط الحالي: بريد الحساب، معرف Firebase، بيانات الحفظ السحابي، رمز شراء Google Play وحالة الاشتراك. قبل الإطلاق:
+
+- استبدل اسم المطور والبريد الإلكتروني وتاريخ السريان.
+- راجع أي مكتبات أو SDK إضافية يضيفها غلاف Android؛ فهي قد تجمع بيانات غير مذكورة في هذه المسودة.
+- انشر السياسة على عنوان HTTPS عام وثابت، وأدخل الرابط في Play Console.
+- أكمل Data safety form بما يتفق مع التطبيق الفعلي وسياسة الخصوصية، وأجب عن أسئلة حذف الحساب.
+- فعّل Firebase App Check بعد تهيئته واختباره للمنصة التي ستنشر عليها.
+
+المسودة ليست رأيًا قانونيًا أو نموذجًا نهائيًا؛ يجب أن تطابق ممارسات التطبيق الفعلية قبل إرسالها للمراجعة.
 
 لا تعتبر الاشتراكات أو الحفظ السحابي مفعّلين إنتاجيًا حتى تكتمل الخطوات غير المنجزة أعلاه.
