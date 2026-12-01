@@ -8449,11 +8449,17 @@ function update(dt){
 }
 let last=0;
 function loop(ts){
+ if(Game.phase!=='playing'||Game.paused||state.over){
+  // The title screen and paused/end screens are static: don't wake the device at 60 fps.
+  // Poll gently so starting or resuming a game feels immediate without a second loop.
+  last=0;
+  setTimeout(()=>requestAnimationFrame(loop),250);
+  return;
+ }
  requestAnimationFrame(loop);
  const realDt=Math.min(.25,(ts-last)/1000||0);last=ts;
- if(Game.phase!=='playing'||Game.paused||state.over)return;
  update(Math.min(.05,realDt));
- if(Game.phase!=='playing')return;             // the game may have just ended
+ if(Game.phase!=='playing'||Game.paused||state.over)return;  // the game may have just ended or paused
  Game.tick(realDt);
  render();watchFrameCost(renderStats.ms);
 }
