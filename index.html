@@ -605,8 +605,37 @@ svg{display:block}
         <button class="btn" id="slotsBtnT">SAVED GAMES</button>
         <button class="btn danger" id="resetBtnT">RESET PROGRESS</button>
       </div>
+      <button class="btn wide" id="cloudBtnT">ACCOUNT · CLOUD SAVE · PREMIUM</button>
     </div>
     <div class="hint">Mouse: click or drag to select · right click to command · wheel to zoom · WASD or arrows to scroll<br>Touch: tap to select, tap again to command · drag to box-select · two fingers to scroll, pinch to zoom · long-press for commands</div>
+  </div>
+</div>
+
+<!-- ===== account, cloud save and Play subscriptions ===== -->
+<div id="cloudOv" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
+  <div class="parch narrow scaled">
+    <h2 id="cloudTitle" class="center">ACCOUNT & CLOUD</h2>
+    <p class="note center" id="cloudStatus">Connect your Aethoria account to use cloud saves and Premium.</p>
+    <div class="srow"><label for="cloudEmail">Email</label><div class="ctl"><input type="email" id="cloudEmail" maxlength="254" autocomplete="email"></div></div>
+    <div class="srow"><label for="cloudPassword">Password</label><div class="ctl"><input type="password" id="cloudPassword" maxlength="128" autocomplete="current-password"></div></div>
+    <div class="menuRow">
+      <button class="btn primary" id="cloudSignInBtn">SIGN IN</button>
+      <button class="btn" id="cloudCreateBtn">CREATE ACCOUNT</button>
+      <button class="btn" id="cloudSignOutBtn" disabled>SIGN OUT</button>
+    </div>
+    <h3>Cloud campaign</h3>
+    <p class="note">Save or restore the current single-player campaign on this account.</p>
+    <div class="menuRow">
+      <button class="btn" id="cloudSaveBtn" disabled>SAVE TO CLOUD</button>
+      <button class="btn" id="cloudLoadBtn" disabled>RESTORE CLOUD SAVE</button>
+      <button class="btn danger" id="cloudDeleteBtn" disabled>DELETE CLOUD SAVE</button>
+    </div>
+    <h3>Premium subscription</h3>
+    <p class="note" id="cloudPremiumStatus">Your subscription is checked securely against Google Play.</p>
+    <div id="cloudProducts" class="menuCol">
+      <p class="note center">Subscription prices will appear here when the Android billing bridge is installed.</p>
+    </div>
+    <div class="foot"><button class="btn" id="cloudClose">RETURN</button></div>
   </div>
 </div>
 
@@ -726,6 +755,7 @@ svg{display:block}
       <button class="btn wide" id="loadBtn">LOAD GAME</button>
       <div class="menuRow"><button class="btn" id="quickSaveBtn" title="Save to your current slot (Ctrl+S)">QUICK SAVE</button><button class="btn" id="restartBtn">RESTART</button></div>
       <div class="menuRow"><button class="btn" id="settingsBtnM">SETTINGS</button><button class="btn" id="helpBtnM">HOW TO PLAY</button></div>
+      <button class="btn wide" id="cloudBtnM">ACCOUNT · CLOUD SAVE · PREMIUM</button>
       <button class="btn wide" id="quitBtn">SAVE &amp; QUIT TO TITLE</button>
     </div>
     <p class="note" id="menuMap" style="margin-top:8px"><span id="menuMapTxt"></span> <button class="lnk" id="menuMapCopy" type="button">Copy map code</button></p>
@@ -7527,7 +7557,7 @@ function handleEscape(){
  if(tipPinned()){hideTip();return;}
  const top=UI.top();
  if(top==='confirmOv'){UI.confirmDone&&UI.confirmDone();return;}
- if(['settingsOv','helpOv','achOv','newGameOv','slotsOv'].includes(top)){UI.close(top);return;}
+ if(['settingsOv','helpOv','achOv','newGameOv','slotsOv','cloudOv'].includes(top)){UI.close(top);return;}
  if(top==='menuOv'){Game.resume();return;}
  if(top)return;                                // title / end screen: nothing to go back to
  if(state.placing||state.ordering)cancelPlacing();
@@ -7944,6 +7974,15 @@ bind('settingsDefaults',()=>{Settings.reset();renderSettings();toast('Settings r
 bind('achBtnT',openRecords);bind('achClose',()=>UI.close('achOv'));
 bind('resetBtnT',confirmReset);bind('resetBtnS',confirmReset);
 bind('slotsBtnT',()=>openSlots('manage'));bind('slotsBtnS',()=>openSlots('manage'));bind('slotsClose',()=>UI.close('slotsOv'));
+bind('cloudBtnT',()=>{UI.open('cloudOv');initCloudIntegration();});
+bind('cloudBtnM',()=>{UI.open('cloudOv');initCloudIntegration();});
+bind('cloudClose',()=>UI.close('cloudOv'));
+bind('cloudCreateBtn',()=>cloudAuthAction('create'));
+bind('cloudSignInBtn',()=>cloudAuthAction('signin'));
+bind('cloudSignOutBtn',()=>cloudAuthAction('signout'));
+bind('cloudSaveBtn',cloudSaveCurrent);
+bind('cloudLoadBtn',cloudLoadCurrent);
+bind('cloudDeleteBtn',cloudDeleteCurrent);
 bind('menuBtn',()=>Game.pause(true));
 bind('resumeBtn',()=>Game.resume());
 bind('saveBtn',()=>openSlots('save'));
@@ -7966,6 +8005,139 @@ bind('zoomOutBtn',()=>{if(Game.isInteractive())cam.zoomBy(1/zoomStep());});
 bind('zoomLbl',()=>{if(Game.isInteractive())cam.cycleLevel();});
 bind('rotateClose',()=>{$('#rotateHint').style.display='none';rotateDismissed=true;});
 $('#mission').addEventListener('click',()=>{if(Game.isInteractive())Game.pause(true);});
+
+/* ================= Firebase account, cloud saves and Play billing ================= */
+let cloudClient=null,cloudInitPromise=null;
+function cloudMessage(message){const el=$('#cloudStatus');if(el)el.textContent=String(message||'');}
+function cloudPremiumMessage(message){const el=$('#cloudPremiumStatus');if(el)el.textContent=String(message||'');}
+function updateCloudControls(user){
+ const signedIn=!!user;
+ $('#cloudSignInBtn').disabled=signedIn;
+ $('#cloudCreateBtn').disabled=signedIn;
+ $('#cloudSignOutBtn').disabled=!signedIn;
+ $('#cloudSaveBtn').disabled=!signedIn;
+ $('#cloudLoadBtn').disabled=!signedIn;
+ $('#cloudDeleteBtn').disabled=!signedIn;
+ if(signedIn)cloudMessage('Signed in as '+(user.email||'Aethoria player')+'. Cloud save and subscription are linked to this account.');
+ else cloudMessage(cloudClient&&cloudClient.enabled?'Sign in or create an Aethoria account to continue.':(cloudClient&&cloudClient.error||'Firebase is not configured.'));
+}
+async function initCloudIntegration(){
+ if(cloudInitPromise)return cloudInitPromise;
+ cloudInitPromise=(async()=>{
+  try{
+   const mod=await import('./firebase-client.js');
+   cloudClient=await mod.createAethoriaCloud();
+   if(!cloudClient.enabled){
+    cloudMessage(cloudClient.error||'Firebase configuration is missing.');
+    cloudPremiumMessage('Premium purchases are disabled until Firebase is configured.');
+    return;
+   }
+   cloudClient.onAuthStateChanged(async user=>{
+    updateCloudControls(user);
+    if(user){
+     try{
+      const ent=await cloudClient.getPremiumAccess();
+      cloudPremiumMessage(ent.active?'Premium active until '+new Date(ent.expiryTime).toLocaleString():'No active Premium subscription on this account.');
+     }catch(e){cloudPremiumMessage('Could not read Premium status: '+(e.message||e));}
+    }else cloudPremiumMessage('Sign in to check or restore a Google Play subscription.');
+   });
+   cloudClient.queryProducts();
+   if(!globalThis.AethoriaPlayBilling){
+    $('#cloudProducts').textContent='Google Play Billing is not connected in this browser. Install the Android Billing bridge to show live Play prices and start purchases.';
+   }
+  }catch(e){
+   cloudMessage('Firebase initialization failed: '+(e&&e.message||e));
+  }
+ })();
+ return cloudInitPromise;
+}
+async function cloudAuthAction(action){
+ try{
+  await initCloudIntegration();
+  if(!cloudClient||!cloudClient.enabled)throw new Error(cloudClient&&cloudClient.error||'Firebase is not configured.');
+  if(action==='signout'){await cloudClient.signOut();cloudMessage('Signed out.');return;}
+  const email=$('#cloudEmail').value.trim(),password=$('#cloudPassword').value;
+  if(!email||!password)throw new Error('Enter your email and password.');
+  if(action==='create')await cloudClient.signUp(email,password);
+  else await cloudClient.signIn(email,password);
+  $('#cloudPassword').value='';
+  cloudMessage('Account connected. Cloud saves and subscriptions are linked to this account.');
+ }catch(e){cloudMessage(e&&e.message||String(e));}
+}
+function showCloudProducts(items){
+ const root=$('#cloudProducts');root.textContent='';
+ if(!items.length){
+  const p=document.createElement('p');p.className='note center';p.textContent='No eligible subscription offers were returned by Google Play.';root.appendChild(p);return;
+ }
+ for(const item of items){
+  const row=document.createElement('div');row.className='srow';
+  const label=document.createElement('label');label.textContent=item.title||item.productId;
+  const ctl=document.createElement('div');ctl.className='ctl';
+  const info=document.createElement('span');
+  info.className='note';
+  info.textContent=[item.basePlanId,item.formattedPrice,item.billingPeriod].filter(Boolean).join(' · ');
+  const button=document.createElement('button');button.className='btn sm primary';button.textContent='SUBSCRIBE';
+  button.addEventListener('click',async()=>{
+   try{
+    if(!cloudClient||!cloudClient.user)throw new Error('Sign in before subscribing.');
+    await cloudClient.buySubscription(item.productId,item.basePlanId||'');
+    cloudPremiumMessage('Complete the purchase in the Google Play payment window.');
+   }catch(e){cloudPremiumMessage(e&&e.message||String(e));}
+  });
+  ctl.append(info,button);row.append(label,ctl);root.appendChild(row);
+ }
+}
+window.addEventListener('aethoria:billing-products',e=>showCloudProducts(e.detail||[]));
+window.addEventListener('aethoria:billing-purchase',async e=>{
+ const result=e.detail||{};
+ if(result.ok){
+  cloudPremiumMessage('Google Play verified your subscription. Premium is active.');
+  toast('Premium subscription verified','good');
+  if(cloudClient)try{const ent=await cloudClient.getPremiumAccess();if(ent.active)cloudPremiumMessage('Premium active until '+new Date(ent.expiryTime).toLocaleString());}catch(_){}
+ }else{
+  cloudPremiumMessage(result.error&&result.error.message||result.message||'Purchase verification failed. Premium was not enabled.');
+ }
+});
+window.addEventListener('aethoria:billing-error',e=>cloudPremiumMessage(e.detail&&e.detail.message||'Google Play Billing error.'));
+window.addEventListener('aethoria:auth',e=>{
+ const detail=e.detail||{};
+ updateCloudControls(detail.signedIn?{email:detail.email}:null);
+});
+async function cloudSaveCurrent(){
+ try{
+  await initCloudIntegration();
+  if(!cloudClient||!cloudClient.enabled)throw new Error(cloudClient&&cloudClient.error||'Firebase is not configured.');
+  if(!Game.canSave())throw new Error('Start a campaign before saving it to the cloud.');
+  const result=await cloudClient.saveGame('main',GameSerializer.serialize());
+  toast('Cloud save completed ('+Math.round((result.sizeBytes||0)/1024)+' KB)','good');
+  cloudMessage('Your current campaign is saved to your Aethoria account.');
+ }catch(e){cloudMessage(e&&e.message||String(e));}
+}
+async function cloudLoadCurrent(){
+ try{
+  await initCloudIntegration();
+  if(!cloudClient||!cloudClient.enabled)throw new Error(cloudClient&&cloudClient.error||'Firebase is not configured.');
+  const result=await cloudClient.loadGame('main');
+  if(!result.ok||result.missing){cloudMessage('There is no cloud campaign saved on this account yet.');return;}
+  const ok=await UI.confirm({title:'RESTORE CLOUD CAMPAIGN?',ok:'RESTORE',danger:true,text:'Replace the campaign currently open on this device with the cloud save? The current local campaign will remain in its local save slots.'});
+  if(!ok)return;
+  GameSerializer.restore(result.saveData);
+  slots.detach('Cloud Campaign');
+  Game.enter();
+  setSaveInd('','');
+  toast('Cloud campaign restored','good');
+ }catch(e){cloudMessage(e&&e.message||String(e));}
+}
+async function cloudDeleteCurrent(){
+ try{
+  await initCloudIntegration();
+  if(!cloudClient||!cloudClient.enabled)throw new Error(cloudClient&&cloudClient.error||'Firebase is not configured.');
+  const ok=await UI.confirm({title:'DELETE CLOUD SAVE?',ok:'DELETE',danger:true,text:'Delete the cloud campaign stored on this Aethoria account? Local save slots are not affected.'});
+  if(!ok)return;
+  await cloudClient.deleteGame('main');
+  cloudMessage('Cloud campaign deleted. Local saves are unchanged.');
+ }catch(e){cloudMessage(e&&e.message||String(e));}
+}
 
 /* ================= picking & selection ================= */
 /** Extra pick reach in world px: fingers are less precise than a cursor, and zoomed-out units are small on screen. */
