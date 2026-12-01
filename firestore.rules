@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // User-private metadata may be read by its owner. All mutations go through
+    // authenticated Cloud Functions so purchase state cannot be edited by clients.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update, delete: if false;
+
+      match /cloudSaves/{saveId} {
+        allow read, write: if false;
+      }
+
+      match /entitlements/{entitlementId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Raw Google Play purchase tokens and RTDN deduplication records are server-only.
+    match /playPurchaseTokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
+    match /processedPlayNotifications/{messageId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
