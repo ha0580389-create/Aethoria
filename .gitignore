@@ -1,0 +1,28 @@
+# Firebase local state
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+.firebaserc
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Node
+node_modules/
+functions/node_modules/
+npm-debug.log*
+
+# Android/Firebase secrets
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*serviceAccount*.json
+*.jks
+*.keystore
+local.properties
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
