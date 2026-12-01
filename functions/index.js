@@ -357,6 +357,15 @@ exports.playSubscriptionRtdn = onMessagePublished(PLAY_TOPIC, async (event) => {
     return;
   }
 
+  const messageId = String(message.messageId || event.id || "");
+  const processedRef = messageId
+    ? db.collection("processedPlayNotifications").doc(hashPurchaseToken(messageId))
+    : null;
+  if (processedRef) {
+    const alreadyProcessed = await processedRef.get();
+    if (alreadyProcessed.exists) return;
+  }
+
   const notification = payload.subscriptionNotification;
   if (!notification || !notification.purchaseToken) {
     logger.info("Ignoring non-subscription Play notification.");
@@ -428,9 +437,8 @@ exports.playSubscriptionRtdn = onMessagePublished(PLAY_TOPIC, async (event) => {
     }, { merge: true });
   });
 
-  const messageId = String(message.messageId || event.id || "");
-  if (messageId) {
-    await db.collection("processedPlayNotifications").doc(hashPurchaseToken(messageId)).set({
+  if (processedRef) {
+    await processedRef.set({
       processedAt: admin.firestore.FieldValue.serverTimestamp(),
       notificationType: notification.notificationType || null
     }, { merge: true });
