@@ -8,6 +8,18 @@ A small real-time strategy game *Aethoria*, written as **one HTML file** with pl
 
 ---
 
+## Firebase and Google Play subscriptions (Android integration)
+
+This fork includes an optional Firebase backend scaffold for player accounts and cloud campaign saves, plus server-verified Google Play subscriptions.
+
+- Setup guide (Arabic): [FIREBASE_PLAY_BILLING_AR.md](FIREBASE_PLAY_BILLING_AR.md)
+- Firebase configuration template: [firebase-config.js](firebase-config.js)
+- Cloud Functions and secure Play verification: [functions/index.js](functions/index.js)
+- Android Google Play Billing bridge: [android-integration/AethoriaPlayBillingBridge.kt](android-integration/AethoriaPlayBillingBridge.kt)
+- Firestore security rules: [firestore.rules](firestore.rules)
+
+The backend is not deployed until a real Firebase project, Android application ID, Play subscription product IDs, and Play Developer API permissions are configured. The repository currently contains the HTML game source, not a complete Android Studio wrapper.
+
 ## Quick start
 
 Download `index.html` and open it in any modern browser. You can double-click the file, or drag it into a browser window. You don't need to install anything, run a server or build anything.
