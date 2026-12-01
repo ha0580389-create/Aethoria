@@ -16,6 +16,7 @@ This fork includes an optional Firebase backend scaffold for player accounts and
 - Firebase configuration template: [firebase-config.js](firebase-config.js)
 - Cloud Functions and secure Play verification: [functions/index.js](functions/index.js)
 - Android Google Play Billing bridge: [android-integration/AethoriaPlayBillingBridge.kt](android-integration/AethoriaPlayBillingBridge.kt)
+- External account-deletion page for Google Play Console: [account-deletion.html](account-deletion.html)
 - Firestore security rules: [firestore.rules](firestore.rules)
 
 The backend is not deployed until a real Firebase project, Android application ID, Play subscription product IDs, and Play Developer API permissions are configured. The repository currently contains the HTML game source, not a complete Android Studio wrapper.
