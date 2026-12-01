@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d0a06">
+  <title>Aethoria — Account Deletion</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0d0a06;--panel:#1b160f;--line:#8f6a24;--gold:#e9c46a;--text:#f2e8d0;--muted:#c5b995;--danger:#b64a32}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(900px 600px at 50% 0%,#2a2115,var(--bg) 70%);color:var(--text);font:16px system-ui,sans-serif;display:grid;place-items:center}
+    main{width:min(620px,100%);background:rgba(27,22,15,.96);border:1px solid rgba(233,196,106,.35);border-radius:18px;padding:clamp(20px,5vw,34px);box-shadow:0 18px 60px rgba(0,0,0,.45)}
+    h1{margin:0 0 8px;color:var(--gold);font-family:Georgia,serif}
+    h2{font-size:1.15rem;margin:24px 0 8px}
+    p,li{line-height:1.6;color:var(--muted)}
+    label{display:block;margin:14px 0 6px}
+    input{width:100%;padding:13px;border-radius:9px;border:1px solid rgba(233,196,106,.35);background:#090704;color:var(--text);font:inherit}
+    button{padding:12px 16px;margin:14px 8px 0 0;border:1px solid rgba(233,196,106,.4);border-radius:9px;background:#342714;color:var(--text);font:700 14px system-ui;cursor:pointer}
+    button.primary{background:linear-gradient(#e9c46a,#bb852b);color:#1c1306}
+    button.danger{background:var(--danger);border-color:#d77961}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    #status{min-height:48px;padding:12px;border-radius:9px;background:rgba(0,0,0,.25);white-space:pre-wrap}
+    .warning{border-left:3px solid var(--danger);padding:10px 14px;background:rgba(182,74,50,.1);color:#f2c8bb}
+    a{color:var(--gold)}
+    small{color:var(--muted)}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Aethoria</h1>
+  <p><strong>Account and data deletion</strong></p>
+  <p>This page lets you permanently delete your Aethoria player account and the data associated with it.</p>
+
+  <h2>What will be deleted?</h2>
+  <ul>
+    <li>Your Aethoria Firebase Authentication account.</li>
+    <li>Your Aethoria cloud campaign saves.</li>
+    <li>Your Aethoria Premium entitlement and the purchase-token association stored by Aethoria.</li>
+  </ul>
+  <p>Local save files stored only on a device are not uploaded by this deletion request and may need to be deleted separately from that device.</p>
+
+  <div class="warning">
+    <strong>Important — Google Play subscriptions:</strong>
+    Deleting your Aethoria account does not cancel a Google Play subscription or stop recurring charges. Manage or cancel it in Google Play before deleting your game account if you want to stop renewal:
+    <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">Manage Google Play subscriptions</a>.
+  </div>
+
+  <h2>Sign in to delete your account</h2>
+  <p>Use the same email and password as your Aethoria account. Account deletion is permanent and cannot be undone.</p>
+
+  <form id="form">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" maxlength="254" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
+    <button type="button" id="signIn" class="primary">Sign in</button>
+    <button type="button" id="reset">Send password reset email</button>
+    <button type="button" id="delete" class="danger" disabled>Delete Aethoria account and data</button>
+  </form>
+
+  <p id="status" role="status" aria-live="polite">Connect to verify your account.</p>
+  <small>No account password is stored by this page. Authentication is handled by Firebase.</small>
+</main>
+
+<script type="module">
+  import { createAethoriaCloud } from "./firebase-client.js";
+
+  const $ = (id) => document.getElementById(id);
+  const form = $("form");
+  const signInButton = $("signIn");
+  const resetButton = $("reset");
+  const deleteButton = $("delete");
+  let cloud = null;
+
+  function status(message) {
+    $("status").textContent = String(message || "");
+  }
+
+  function setSignedIn(user) {
+    deleteButton.disabled = !user;
+    signInButton.disabled = !!user;
+    $("email").disabled = !!user;
+    $("password").disabled = !!user;
+    status(user
+      ? "Signed in as " + (user.email || "Aethoria player") + ". You can now request permanent deletion."
+      : "Not signed in. Enter your Aethoria account details.");
+  }
+
+  try {
+    cloud = await createAethoriaCloud();
+    if (!cloud.enabled) throw new Error(cloud.error || "Firebase is not configured.");
+    cloud.onAuthStateChanged(setSignedIn);
+  } catch (error) {
+    status("Account deletion service is unavailable: " + (error.message || error));
+    signInButton.disabled = true;
+    resetButton.disabled = true;
+    deleteButton.disabled = true;
+  }
+
+  signInButton.addEventListener("click", async () => {
+    try {
+      if (!cloud || !cloud.enabled) throw new Error("Firebase is not configured.");
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) throw new Error("Enter your account email and password.");
+      await cloud.signIn(email, password);
+      $("password").value = "";
+    } catch (error) {
+      status("Sign-in failed: " + (error.message || error));
+    }
+  });
+
+  resetButton.addEventListener("click", async () => {
+    try {
+      if (!cloud || !cloud.enabled) throw new Error("Firebase is not configured.");
+      const email = $("email").value.trim();
+      if (!email) throw new Error("Enter your account email first.");
+      await cloud.sendPasswordReset(email);
+      status("A password reset email was requested. Check your inbox if the address belongs to an Aethoria account.");
+    } catch (error) {
+      status("Could not send reset email: " + (error.message || error));
+    }
+  });
+
+  deleteButton.addEventListener("click", async () => {
+    if (!cloud || !cloud.user) {
+      status("Sign in before requesting deletion.");
+      return;
+    }
+    const first = window.confirm(
+      "Permanently delete your Aethoria account, cloud saves and Premium entitlement? This cannot be undone. This does not cancel a Google Play subscription."
+    );
+    if (!first) return;
+    const second = window.confirm(
+      "Final confirmation: delete the signed-in Aethoria account and its associated cloud data now?"
+    );
+    if (!second) return;
+
+    deleteButton.disabled = true;
+    status("Deleting your Aethoria account and cloud data…");
+    try {
+      await cloud.deleteAccount();
+      $("password").value = "";
+      $("email").value = "";
+      status("Your Aethoria account and associated cloud data have been deleted.");
+      setSignedIn(null);
+    } catch (error) {
+      deleteButton.disabled = false;
+      status("Deletion failed. Your account has not been confirmed as deleted: " + (error.message || error));
+    }
+  });
+
+  form.addEventListener("submit", (event) => event.preventDefault());
+</script>
+</body>
+</html>
